@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blog Post</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap"
+    rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background: #FAFAF5;
+      color: #1C1C2E;
+    }
+
+    .font-display {
+      font-family: 'Playfair Display', serif;
+    }
+
+    /* Markdown prose */
+    .prose {
+      line-height: 1.85;
+    }
+
+    .prose h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      font-weight: 800;
+      margin: 2rem 0 0.75rem;
+      color: #1C1C2E;
+    }
+
+    .prose h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 1.75rem 0 0.75rem;
+      color: #1C1C2E;
+      border-left: 4px solid #F5C841;
+      padding-left: 0.75rem;
+    }
+
+    .prose h3 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin: 1.5rem 0 0.5rem;
+      color: #1C1C2E;
+    }
+
+    .prose p {
+      margin: 1rem 0;
+      color: #374151;
+    }
+
+    .prose pre {
+      background: #1C1C2E !important;
+      color: #F5C841 !important;
+      padding: 1.25rem;
+      border-radius: 1rem;
+      overflow-x: auto;
+      margin: 1.5rem 0;
+      font-size: 0.875rem;
+    }
+
+    .prose pre code {
+      color: #F5C841 !important;
+      background: none !important;
+      padding: 0;
+    }
+
+    .prose code {
+      font-family: monospace;
+      font-size: 0.875rem;
+    }
+
+    .prose :not(pre)>code {
+      background: #FFF3C4;
+      color: #B45309;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .prose ul {
+      list-style: none;
+      padding: 0;
+      margin: 1rem 0;
+    }
+
+    .prose ul li::before {
+      content: "→";
+      color: #F5C841;
+      font-weight: 700;
+      margin-right: 0.5rem;
+    }
+
+    .prose li {
+      margin: 0.4rem 0;
+    }
+
+    .prose blockquote {
+      background: #FFF9E6;
+      border-left: 4px solid #F5C841;
+      padding: 1rem 1.25rem;
+      border-radius: 0 1rem 1rem 0;
+      margin: 1.5rem 0;
+      color: #6B5900;
+      font-style: italic;
+    }
+
+    .prose a {
+      color: #1C1C2E;
+      font-weight: 600;
+      border-bottom: 2px solid #F5C841;
+      text-decoration: none;
+    }
+
+    .prose strong {
+      color: #1C1C2E;
+      font-weight: 700;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #F5C841;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen">
+
+  <!-- Navbar -->
+  <nav class="bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-gray-100">
+    <div class="max-w-6xl mx-auto px-6 py-4 flex items-center gap-4">
+      <a href="/" class="flex items-center gap-2 text-gray-500 hover:text-[#1C1C2E] transition text-sm font-semibold">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+        กลับหน้าหลัก
+      </a>
+      <span class="text-gray-200">|</span>
+      <a href="/" class="font-display text-xl font-bold">Blog<span class="text-[#F5C841]">.</span></a>
+    </div>
+  </nav>
+
+  <main class="max-w-3xl mx-auto px-6 py-12">
+    <!-- Loading -->
+    <div id="loading" class="text-center text-gray-400 py-24">
+      <div class="inline-block w-8 h-8 border-4 border-[#F5C841] border-t-transparent rounded-full animate-spin mb-4">
+      </div>
+      <p>กำลังโหลด...</p>
+    </div>
+
+    <!-- Article -->
+    <article id="article" class="hidden">
+      <!-- Tags -->
+      <div id="tags" class="flex flex-wrap gap-2 mb-5"></div>
+
+      <!-- Title -->
+      <h1 id="title" class="font-display text-4xl md:text-5xl font-bold leading-tight mb-4"></h1>
+
+      <!-- Meta -->
+      <div class="flex items-center gap-3 mb-10 pb-6 border-b border-gray-200">
+        <div
+          class="w-9 h-9 bg-[#F5C841] rounded-full flex items-center justify-center font-bold text-[#1C1C2E] text-sm">B
+        </div>
+        <div>
+          <p class="text-sm font-semibold text-[#1C1C2E]">My Blog</p>
+          <p id="date" class="text-xs text-gray-400"></p>
+        </div>
+      </div>
+
+      <!-- Location -->
+      <div id="locationBar" class="hidden items-center gap-3 mb-6 bg-white rounded-2xl border border-gray-100 shadow-sm px-5 py-3">
+        <svg class="w-4 h-4 text-[#F5C841] shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        <span id="locationName" class="text-sm font-semibold text-[#1C1C2E] flex-1"></span>
+        <button onclick="checkDistance()" id="distBtn"
+          class="text-xs font-bold bg-[#F5C841] text-[#1C1C2E] px-3 py-1.5 rounded-xl hover:bg-[#e6b930] transition">
+          เช็คระยะห่าง
+        </button>
+        <span id="distResult" class="text-xs font-semibold text-gray-500 hidden"></span>
+      </div>
+
+      <!-- Content -->
+      <div id="content" class="prose bg-white rounded-3xl shadow-sm border border-gray-100 p-8 md:p-10 mb-12"></div>
+
+      <!-- Tags bottom -->
+      <div id="tagsBottom" class="flex flex-wrap gap-2 mb-12"></div>
+    </article>
+
+    <!-- Comments -->
+    <section id="commentsSection" class="hidden">
+      <div class="flex items-center gap-3 mb-6">
+        <h2 class="text-xl font-bold">ความคิดเห็น</h2>
+        <span id="commentCount" class="bg-[#F5C841] text-[#1C1C2E] text-xs font-bold px-3 py-1 rounded-full">0</span>
+      </div>
+
+      <div id="commentList" class="flex flex-col gap-4 mb-8"></div>
+
+      <!-- Comment form -->
+      <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
+        <h3 class="font-bold text-lg mb-4">แสดงความคิดเห็น</h3>
+        <input id="cmtName" type="text" placeholder="ชื่อของคุณ *" maxlength="100"
+          class="w-full border border-gray-200 rounded-2xl px-4 py-3 mb-3 focus:outline-none focus:ring-2 focus:ring-[#F5C841] text-sm bg-[#FAFAF5]" />
+        <textarea id="cmtContent" rows="4" placeholder="เขียนความคิดเห็น..." maxlength="2000"
+          class="w-full border border-gray-200 rounded-2xl px-4 py-3 mb-4 focus:outline-none focus:ring-2 focus:ring-[#F5C841] text-sm bg-[#FAFAF5] resize-none"></textarea>
+        <div class="flex items-center gap-3">
+          <button id="cmtBtn" onclick="submitComment()"
+            class="bg-[#F5C841] text-[#1C1C2E] font-bold px-6 py-3 rounded-2xl hover:bg-[#e6b930] transition-all">
+            ส่งความคิดเห็น
+          </button>
+          <p id="cmtMsg" class="text-sm hidden"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-[#1C1C2E] text-white mt-16">
+    <div class="max-w-6xl mx-auto px-6 py-10 flex flex-col md:flex-row items-center justify-between gap-4">
+      <p class="font-display text-xl font-bold">Blog<span class="text-[#F5C841]">.</span></p>
+      <p class="text-gray-400 text-sm">© 2026 My Blog</p>
+    </div>
+  </footer>
+
+  <script>
+    const slug = new URLSearchParams(location.search).get('slug');
+    let postId = null;
+    let postLat = null, postLng = null;
+
+    function haversine(lat1, lng1, lat2, lng2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLng = (lng2 - lng1) * Math.PI / 180;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLng/2)**2;
+      return R * 2 * Math.asin(Math.sqrt(a));
+    }
+
+    function checkDistance() {
+      const btn = document.getElementById('distBtn');
+      const result = document.getElementById('distResult');
+
+      if (!navigator.geolocation) {
+        result.textContent = '⚠️ Browser ไม่รองรับ GPS';
+        result.classList.remove('hidden');
+        return;
+      }
+
+      btn.textContent = 'กำลังระบุ...';
+      btn.disabled = true;
+      result.classList.add('hidden');
+
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const dist = haversine(pos.coords.latitude, pos.coords.longitude, postLat, postLng);
+          const text = dist < 1 ? `${Math.round(dist * 1000)} เมตร` : `${dist.toFixed(1)} กม.`;
+          result.textContent = `ห่าง ${text}`;
+          result.classList.remove('hidden');
+          btn.textContent = 'เช็คระยะห่าง';
+          btn.disabled = false;
+        },
+        err => {
+          const msg = err.code === 1 ? '⚠️ กรุณาอนุญาต Location ในเบราว์เซอร์' : '⚠️ ระบุตำแหน่งไม่ได้';
+          result.textContent = msg;
+          result.classList.remove('hidden');
+          btn.textContent = 'เช็คระยะห่าง';
+          btn.disabled = false;
+        },
+        { timeout: 10000 }
+      );
+    }
+
+    const tagColors = [
+      { bg: '#FFF3C4', text: '#B45309' },
+      { bg: '#DCFCE7', text: '#15803D' },
+      { bg: '#FCE7F3', text: '#BE185D' },
+      { bg: '#DBEAFE', text: '#1D4ED8' },
+      { bg: '#F3E8FF', text: '#7E22CE' },
+      { bg: '#FFE4E1', text: '#BE3A1A' },
+    ];
+
+    function escHtml(s = '') {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatDate(s) {
+      return new Date(s).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function renderMarkdown(md) {
+      return md
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+        .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+        .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
+        .replace(/^- (.+)$/gm, '<li>$1</li>')
+        .replace(/(<li>[\s\S]*?<\/li>)+/g, '<ul>$&</ul>')
+        .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2">$1</a>')
+        .replace(/\n\n/g, '</p><p>')
+        .replace(/(^|\n)(?!<[hupboli]|$)(.+)/g, '$1<p>$2</p>');
+    }
+
+    async function loadPost() {
+      if (!slug) { location.href = '/'; return; }
+      const res = await fetch(`/api/posts/${slug}`);
+      if (!res.ok) { document.getElementById('loading').innerHTML = '<p class="text-2xl">ไม่พบบทความ 😔</p>'; return; }
+
+      const post = await res.json();
+      postId = post.id;
+      document.title = post.title + ' | My Blog';
+
+      const tagHtml = (post.tags || []).map((t, i) => {
+        const c = tagColors[i % tagColors.length];
+        return `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold" style="background:${c.bg};color:${c.text}">${escHtml(t)}</span>`;
+      }).join('');
+
+      document.getElementById('tags').innerHTML = tagHtml;
+      document.getElementById('tagsBottom').innerHTML = tagHtml;
+      document.getElementById('title').textContent = post.title;
+      document.getElementById('date').textContent = formatDate(post.created_at);
+      document.getElementById('content').innerHTML = renderMarkdown(post.content);
+
+      if (post.lat && post.lng) {
+        postLat = post.lat; postLng = post.lng;
+        document.getElementById('locationName').textContent = post.location_name || `${post.lat.toFixed(4)}, ${post.lng.toFixed(4)}`;
+        document.getElementById('locationBar').classList.replace('hidden', 'flex');
+      }
+
+      document.getElementById('loading').classList.add('hidden');
+      document.getElementById('article').classList.remove('hidden');
+      document.getElementById('commentsSection').classList.remove('hidden');
+
+      loadComments();
+    }
+
+    async function loadComments() {
+      const res = await fetch(`/api/comments/${postId}`);
+      const comments = await res.json();
+      document.getElementById('commentCount').textContent = comments.length;
+
+      const colors = ['#F5C841', '#3D9E7F', '#F07444', '#6366F1', '#EC4899'];
+
+      document.getElementById('commentList').innerHTML = comments.length === 0
+        ? '<p class="text-gray-400 text-sm bg-white rounded-2xl p-4 border border-gray-100">ยังไม่มีความคิดเห็น เป็นคนแรกได้เลย! 👋</p>'
+        : comments.map((c, i) => `
+          <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+            <div class="flex items-center gap-3 mb-3">
+              <div class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-white text-sm"
+                style="background:${colors[i % colors.length]}">
+                ${escHtml(c.author_name[0].toUpperCase())}
+              </div>
+              <div>
+                <p class="font-semibold text-sm">${escHtml(c.author_name)}</p>
+                <p class="text-xs text-gray-400">${formatDate(c.created_at)}</p>
+              </div>
+            </div>
+            <p class="text-gray-600 text-sm leading-relaxed whitespace-pre-wrap">${escHtml(c.content)}</p>
+          </div>`).join('');
+    }
+
+    async function submitComment() {
+      const name = document.getElementById('cmtName').value.trim();
+      const content = document.getElementById('cmtContent').value.trim();
+      const msg = document.getElementById('cmtMsg');
+      const btn = document.getElementById('cmtBtn');
+
+      if (!name || !content) {
+        msg.textContent = '⚠️ กรุณากรอกข้อมูลให้ครบ';
+        msg.className = 'text-sm text-red-500';
+        msg.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true; btn.textContent = 'กำลังส่ง...';
+
+      const res = await fetch(`/api/comments/${postId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ author_name: name, content }),
+      });
+
+      if (res.ok) {
+        document.getElementById('cmtName').value = '';
+        document.getElementById('cmtContent').value = '';
+        msg.textContent = '✓ ส่งความคิดเห็นสำเร็จ!';
+        msg.className = 'text-sm text-green-600';
+        msg.classList.remove('hidden');
+        loadComments();
+      } else {
+        msg.textContent = '✗ เกิดข้อผิดพลาด กรุณาลองใหม่';
+        msg.className = 'text-sm text-red-500';
+        msg.classList.remove('hidden');
+      }
+
+      btn.disabled = false; btn.textContent = 'ส่งความคิดเห็น';
+    }
+
+    loadPost();
+  </script>
+</body>
+
+</html>

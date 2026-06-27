@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Editor | Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=Playfair+Display:wght@700&family=IBM+Plex+Mono&display=swap"
+    rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background: #FAFAF5;
+    }
+
+    .font-display {
+      font-family: 'Playfair Display', serif;
+    }
+
+    #contentEditor {
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: all 0.2s;
+      color: #6B7280;
+    }
+
+    .nav-link:hover,
+    .nav-link.active {
+      background: #F5C841;
+      color: #1C1C2E;
+    }
+
+    .nav-link svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .toolbar-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      color: #374151;
+      transition: background 0.15s;
+      cursor: pointer;
+    }
+
+    .toolbar-btn:hover {
+      background: #FFF3C4;
+      color: #1C1C2E;
+    }
+
+    /* Preview prose */
+    .prose h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      margin: 1.5rem 0 0.5rem;
+    }
+
+    .prose h2 {
+      font-size: 1.375rem;
+      font-weight: 700;
+      margin: 1.25rem 0 0.5rem;
+      border-left: 4px solid #F5C841;
+      padding-left: 0.75rem;
+    }
+
+    .prose h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin: 1rem 0 0.5rem;
+    }
+
+    .prose p {
+      margin: 0.75rem 0;
+      line-height: 1.8;
+      color: #374151;
+    }
+
+    .prose pre {
+      background: #1C1C2E;
+      color: #F5C841;
+      padding: 1rem;
+      border-radius: 1rem;
+      overflow-x: auto;
+    }
+
+    .prose :not(pre)>code {
+      background: #FFF3C4;
+      color: #B45309;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .prose ul li::before {
+      content: "→ ";
+      color: #F5C841;
+      font-weight: 700;
+    }
+
+    .prose blockquote {
+      background: #FFF9E6;
+      border-left: 4px solid #F5C841;
+      padding: 0.75rem 1rem;
+      border-radius: 0 0.75rem 0.75rem 0;
+      font-style: italic;
+      color: #6B5900;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex">
+
+  <!-- Sidebar -->
+  <aside class="w-60 bg-white border-r border-gray-100 flex flex-col p-5 gap-1 sticky top-0 h-screen">
+    <div class="mb-6 px-2">
+      <a href="/" class="font-display text-2xl font-bold text-[#1C1C2E]">Blog<span class="text-[#F5C841]">.</span></a>
+      <p class="text-xs text-gray-400 mt-0.5">Admin Panel</p>
+    </div>
+
+    <a href="/admin/dashboard.html" class="nav-link">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+      </svg>
+      บทความทั้งหมด
+    </a>
+    <a href="/admin/editor.html" class="nav-link active">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+      เขียนบทความใหม่
+    </a>
+
+    <div class="mt-auto flex flex-col gap-1">
+      <a href="/" target="_blank" class="nav-link">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+        </svg>
+        ดู Blog
+      </a>
+      <button onclick="logout()" class="nav-link text-left text-red-400 hover:bg-red-50 hover:text-red-600">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+        </svg>
+        ออกจากระบบ
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="flex-1 p-8 max-w-4xl">
+    <div class="flex items-center justify-between mb-6">
+      <h1 id="editorTitle" class="text-2xl font-bold text-[#1C1C2E]">เขียนบทความใหม่</h1>
+      <div class="flex gap-2">
+        <button onclick="save(false)"
+          class="border-2 border-[#F5C841] text-[#1C1C2E] font-bold px-4 py-2.5 rounded-2xl hover:bg-[#FFF3C4] transition text-sm">
+          บันทึกร่าง
+        </button>
+        <button onclick="save(true)"
+          class="bg-[#F5C841] text-[#1C1C2E] font-bold px-5 py-2.5 rounded-2xl hover:bg-[#e6b930] transition shadow-sm text-sm">
+          เผยแพร่ →
+        </button>
+      </div>
+    </div>
+
+    <p id="saveMsg" class="text-sm mb-4 hidden rounded-2xl px-4 py-2.5 font-semibold"></p>
+
+    <div class="flex flex-col gap-4">
+      <!-- Title -->
+      <input id="titleInput" type="text" placeholder="ชื่อบทความ *"
+        class="w-full border border-gray-200 rounded-2xl px-5 py-4 text-xl font-bold focus:outline-none focus:ring-2 focus:ring-[#F5C841] bg-white shadow-sm text-[#1C1C2E]" />
+
+      <!-- Tags -->
+      <input id="tagsInput" type="text" placeholder="Tags (คั่นด้วยจุลภาค เช่น nodejs, tutorial, tips)"
+        class="w-full border border-gray-200 rounded-2xl px-5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#F5C841] bg-white shadow-sm" />
+
+      <!-- Check-in -->
+      <div class="flex items-center gap-3">
+        <button onclick="checkin()" id="checkinBtn"
+          class="flex items-center gap-2 border border-gray-200 bg-white text-[#1C1C2E] font-semibold px-4 py-2.5 rounded-2xl hover:bg-[#FFF3C4] transition text-sm shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          เช็คอินสถานที่
+        </button>
+        <div id="checkinInfo" class="hidden flex items-center gap-2 bg-[#FFF9E6] border border-[#F5C841] rounded-2xl px-4 py-2.5 text-sm font-semibold text-[#6B5900]">
+          <svg class="w-4 h-4 text-[#F5C841] shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+          <span id="checkinName" class="truncate max-w-xs"></span>
+          <button onclick="clearCheckin()" class="ml-1 text-gray-400 hover:text-red-500 transition">✕</button>
+        </div>
+        <span id="checkinStatus" class="text-xs text-gray-400 hidden">กำลังระบุตำแหน่ง...</span>
+      </div>
+
+      <!-- Editor card -->
+      <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+        <!-- Toolbar -->
+        <div class="flex items-center flex-wrap gap-1 px-4 py-3 border-b border-gray-100 bg-[#FAFAF5]">
+          <button onclick="insertMd('**','**')" class="toolbar-btn font-bold">B</button>
+          <button onclick="insertMd('*','*')" class="toolbar-btn italic">I</button>
+          <div class="w-px h-5 bg-gray-200 mx-1"></div>
+          <button onclick="insertMd('\n# ','')" class="toolbar-btn font-bold text-xs">H1</button>
+          <button onclick="insertMd('\n## ','')" class="toolbar-btn font-bold text-xs">H2</button>
+          <button onclick="insertMd('\n### ','')" class="toolbar-btn font-bold text-xs">H3</button>
+          <div class="w-px h-5 bg-gray-200 mx-1"></div>
+          <button onclick="insertMd('\n> ','')" class="toolbar-btn text-sm">"</button>
+          <button onclick="insertMd('\n- ','')" class="toolbar-btn text-sm">• List</button>
+          <button onclick="insertMd('\n```\n','\n```')" class="toolbar-btn font-mono text-xs" style="background:#1C1C2E;color:#F5C841;">&lt;/&gt;</button>
+          <button onclick="insertMd('[','](url)')" class="toolbar-btn text-xs">🔗</button>
+          <div class="ml-auto flex gap-1">
+            <button onclick="setTab('write')" id="tabWrite"
+              class="text-xs px-3 py-1.5 rounded-xl bg-[#F5C841] text-[#1C1C2E] font-bold">เขียน</button>
+            <button onclick="setTab('preview')" id="tabPreview"
+              class="text-xs px-3 py-1.5 rounded-xl text-gray-500 hover:bg-gray-100 font-semibold">Preview</button>
+          </div>
+        </div>
+
+        <!-- Content area -->
+        <div class="relative min-h-96">
+          <textarea id="contentEditor" rows="22"
+            placeholder="เขียนบทความด้วย Markdown...&#10;&#10;# หัวเรื่อง&#10;## หัวย่อย&#10;**ตัวหนา** *ตัวเอียง*&#10;- รายการ&#10;> blockquote&#10;&#96;&#96;&#96;&#10;code&#10;&#96;&#96;&#96;"
+            class="w-full px-5 py-4 text-sm leading-relaxed resize-y focus:outline-none bg-white border-0"
+            oninput="syncPreview()"></textarea>
+          <div id="previewPane"
+            class="hidden absolute inset-0 bg-white px-6 py-4 overflow-auto prose max-w-none text-sm"></div>
+        </div>
+
+        <!-- Footer hint -->
+        <div class="px-4 py-2 border-t border-gray-100 bg-[#FAFAF5] text-xs text-gray-400 flex justify-between">
+          <span>รองรับ Markdown syntax</span>
+          <span>Ctrl+S = บันทึกร่าง</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const token = localStorage.getItem('blog_token');
+    if (!token) location.href = '/admin/';
+
+    let checkinData = { lat: null, lng: null, location_name: null };
+
+    async function checkin() {
+      if (!navigator.geolocation) return alert('browser ไม่รองรับ Geolocation');
+      document.getElementById('checkinStatus').classList.remove('hidden');
+      document.getElementById('checkinBtn').disabled = true;
+      navigator.geolocation.getCurrentPosition(async pos => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        try {
+          const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=14`, {
+            headers: { 'Accept-Language': 'th,en' }
+          });
+          const data = await r.json();
+          const name = data.address?.city || data.address?.town || data.address?.village || data.address?.suburb || data.display_name?.split(',')[0] || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+          checkinData = { lat, lng, location_name: name };
+          document.getElementById('checkinName').textContent = name;
+          document.getElementById('checkinInfo').classList.remove('hidden');
+        } catch {
+          checkinData = { lat, lng, location_name: `${lat.toFixed(4)}, ${lng.toFixed(4)}` };
+          document.getElementById('checkinName').textContent = checkinData.location_name;
+          document.getElementById('checkinInfo').classList.remove('hidden');
+        }
+        document.getElementById('checkinStatus').classList.add('hidden');
+        document.getElementById('checkinBtn').disabled = false;
+      }, () => {
+        alert('ไม่สามารถระบุตำแหน่งได้ กรุณาอนุญาต Location');
+        document.getElementById('checkinStatus').classList.add('hidden');
+        document.getElementById('checkinBtn').disabled = false;
+      });
+    }
+
+    function clearCheckin() {
+      checkinData = { lat: null, lng: null, location_name: null };
+      document.getElementById('checkinInfo').classList.add('hidden');
+    }
+
+    const postId = new URLSearchParams(location.search).get('id');
+
+    if (postId) {
+      document.getElementById('editorTitle').textContent = 'แก้ไขบทความ';
+      fetch('/api/posts/admin/all', { headers: { Authorization: `Bearer ${token}` } })
+        .then(r => r.json())
+        .then(posts => {
+          const p = posts.find(x => x.id == postId);
+          if (!p) return;
+          fetch(`/api/posts/${p.slug}`)
+            .then(r => r.ok ? r.json() : null)
+            .then(full => {
+              if (!full) return;
+              document.getElementById('titleInput').value = full.title;
+              document.getElementById('tagsInput').value = (full.tags || []).join(', ');
+              document.getElementById('contentEditor').value = full.content;
+              if (full.lat && full.lng) {
+                checkinData = { lat: full.lat, lng: full.lng, location_name: full.location_name };
+                document.getElementById('checkinName').textContent = full.location_name || `${full.lat.toFixed(4)}, ${full.lng.toFixed(4)}`;
+                document.getElementById('checkinInfo').classList.remove('hidden');
+              }
+            });
+        });
+    }
+
+    function renderMarkdown(md) {
+      return md
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+        .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+        .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
+        .replace(/^- (.+)$/gm, '<li>$1</li>')
+        .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2">$1</a>')
+        .replace(/\n\n/g, '</p><p>')
+        .replace(/(^|\n)(?!<[hupboli]|$)(.+)/g, '$1<p>$2</p>');
+    }
+
+    function syncPreview() {
+      document.getElementById('previewPane').innerHTML = renderMarkdown(document.getElementById('contentEditor').value);
+    }
+
+    function setTab(tab) {
+      const isPreview = tab === 'preview';
+      if (isPreview) syncPreview();
+      document.getElementById('contentEditor').classList.toggle('hidden', isPreview);
+      document.getElementById('previewPane').classList.toggle('hidden', !isPreview);
+      document.getElementById('tabWrite').className = `text-xs px-3 py-1.5 rounded-xl font-bold ${!isPreview ? 'bg-[#F5C841] text-[#1C1C2E]' : 'text-gray-500 hover:bg-gray-100'}`;
+      document.getElementById('tabPreview').className = `text-xs px-3 py-1.5 rounded-xl font-semibold ${isPreview ? 'bg-[#F5C841] text-[#1C1C2E]' : 'text-gray-500 hover:bg-gray-100'}`;
+    }
+
+    function insertMd(before, after) {
+      const ta = document.getElementById('contentEditor');
+      const s = ta.selectionStart, e = ta.selectionEnd;
+      const sel = ta.value.slice(s, e);
+      ta.value = ta.value.slice(0, s) + before + sel + after + ta.value.slice(e);
+      ta.selectionStart = s + before.length;
+      ta.selectionEnd = s + before.length + sel.length;
+      ta.focus();
+    }
+
+    async function save(publish) {
+      const title = document.getElementById('titleInput').value.trim();
+      const content = document.getElementById('contentEditor').value.trim();
+      const tags = document.getElementById('tagsInput').value.split(',').map(t => t.trim()).filter(Boolean);
+      const msg = document.getElementById('saveMsg');
+
+      if (!title || !content) {
+        msg.textContent = '⚠️ กรุณากรอกชื่อบทความและเนื้อหา';
+        msg.className = 'text-sm mb-4 bg-red-50 text-red-600 rounded-2xl px-4 py-2.5 font-semibold';
+        msg.classList.remove('hidden');
+        return;
+      }
+
+      const res = await fetch(postId ? `/api/posts/${postId}` : '/api/posts', {
+        method: postId ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ title, content, tags, published: publish, ...checkinData }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        msg.textContent = publish ? '✓ เผยแพร่บทความสำเร็จ!' : '✓ บันทึกฉบับร่างสำเร็จ';
+        msg.className = 'text-sm mb-4 bg-green-50 text-green-700 rounded-2xl px-4 py-2.5 font-semibold';
+        msg.classList.remove('hidden');
+        if (!postId) setTimeout(() => location.href = `/admin/editor.html?id=${data.id}`, 1000);
+      } else {
+        const err = await res.json();
+        msg.textContent = '✗ เกิดข้อผิดพลาด: ' + (err.error || 'unknown');
+        msg.className = 'text-sm mb-4 bg-red-50 text-red-600 rounded-2xl px-4 py-2.5 font-semibold';
+        msg.classList.remove('hidden');
+      }
+    }
+
+    function logout() { localStorage.removeItem('blog_token'); location.href = '/admin/'; }
+
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save(false); }
+    });
+  </script>
+</body>
+
+</html>

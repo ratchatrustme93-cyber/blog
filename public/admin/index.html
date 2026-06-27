@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Login | My Blog</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap"
+    rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    .font-display {
+      font-family: 'Playfair Display', serif;
+    }
+
+    .brush {
+      position: absolute;
+      border-radius: 60% 40% 55% 45%/45% 55% 45% 55%;
+      pointer-events: none;
+    }
+  </style>
+</head>
+
+<body class="bg-[#FAFAF5] min-h-screen flex items-center justify-center overflow-hidden">
+
+  <!-- Decorative bg -->
+  <div class="brush w-96 h-64 bg-[#F5C841] opacity-10 -top-10 -right-10 fixed" style="transform:rotate(15deg)"></div>
+  <div class="brush w-72 h-48 bg-[#3D9E7F] opacity-10 bottom-10 -left-10 fixed" style="transform:rotate(-10deg)"></div>
+
+  <div class="relative z-10 w-full max-w-sm px-6">
+    <div class="text-center mb-8">
+      <a href="/" class="font-display text-4xl font-bold text-[#1C1C2E]">Blog<span class="text-[#F5C841]">.</span></a>
+      <p class="text-gray-400 text-sm mt-2">Admin Panel</p>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-8">
+      <h2 class="text-xl font-bold mb-6 text-[#1C1C2E]">เข้าสู่ระบบ</h2>
+
+      <div class="flex flex-col gap-3">
+        <div>
+          <label class="text-xs font-semibold text-gray-500 mb-1 block">Username</label>
+          <input id="username" type="text" placeholder="admin" autofocus
+            class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#F5C841] bg-[#FAFAF5]" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-gray-500 mb-1 block">Password</label>
+          <input id="password" type="password" placeholder="••••••••"
+            class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#F5C841] bg-[#FAFAF5]" />
+        </div>
+      </div>
+
+      <button id="loginBtn" onclick="login()"
+        class="w-full mt-5 bg-[#F5C841] text-[#1C1C2E] font-bold py-3 rounded-2xl hover:bg-[#e6b930] transition-all shadow-sm">
+        เข้าสู่ระบบ
+      </button>
+
+      <p id="errMsg" class="text-sm text-red-500 text-center mt-3 hidden"></p>
+    </div>
+
+    <p class="text-center text-xs text-gray-400 mt-6">
+      <a href="/" class="hover:text-[#F5C841] transition">← กลับหน้า Blog</a>
+    </p>
+  </div>
+
+  <script>
+    if (localStorage.getItem('blog_token')) location.href = '/admin/dashboard.html';
+
+    async function login() {
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      const btn = document.getElementById('loginBtn');
+      const err = document.getElementById('errMsg');
+
+      if (!username || !password) { err.textContent = 'กรุณากรอกข้อมูล'; err.classList.remove('hidden'); return; }
+
+      btn.disabled = true; btn.textContent = 'กำลังเข้าสู่ระบบ...';
+
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        localStorage.setItem('blog_token', data.token);
+        location.href = '/admin/dashboard.html';
+      } else {
+        err.textContent = '✗ ' + (data.error || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+        err.classList.remove('hidden');
+        btn.disabled = false; btn.textContent = 'เข้าสู่ระบบ';
+      }
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard | Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Sarabun', sans-serif; background: #FAFAF5; }
+    .font-display { font-family: 'Playfair Display', serif; }
+    .nav-link { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:16px; font-size:0.875rem; font-weight:600; transition:all 0.2s; color:#6B7280; }
+    .nav-link:hover, .nav-link.active { background:#F5C841; color:#1C1C2E; }
+    .nav-link svg { width:18px; height:18px; }
+  </style>
+</head>
+<body class="min-h-screen flex">
+
+  <!-- Sidebar -->
+  <aside class="w-60 bg-white border-r border-gray-100 flex flex-col p-5 gap-1 sticky top-0 h-screen">
+    <div class="mb-6 px-2">
+      <a href="/" class="font-display text-2xl font-bold text-[#1C1C2E]">Blog<span class="text-[#F5C841]">.</span></a>
+      <p class="text-xs text-gray-400 mt-0.5">Admin Panel</p>
+    </div>
+
+    <a href="/admin/dashboard.html" class="nav-link active">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      บทความทั้งหมด
+    </a>
+    <a href="/admin/editor.html" class="nav-link">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+      เขียนบทความใหม่
+    </a>
+
+    <div class="mt-auto flex flex-col gap-1">
+      <a href="/" target="_blank" class="nav-link">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+        ดู Blog
+      </a>
+      <button onclick="logout()" class="nav-link text-left text-red-400 hover:bg-red-50 hover:text-red-600">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+        ออกจากระบบ
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="flex-1 p-8">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h1 class="text-2xl font-bold text-[#1C1C2E]">บทความทั้งหมด</h1>
+        <p id="postCount" class="text-sm text-gray-400 mt-0.5"></p>
+      </div>
+      <a href="/admin/editor.html"
+        class="bg-[#F5C841] text-[#1C1C2E] font-bold px-5 py-2.5 rounded-2xl hover:bg-[#e6b930] transition-all shadow-sm text-sm flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        เขียนใหม่
+      </a>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-3 gap-4 mb-8">
+      <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+        <p class="text-xs text-gray-400 font-semibold mb-1">บทความทั้งหมด</p>
+        <p id="totalPosts" class="text-3xl font-bold text-[#1C1C2E]">0</p>
+      </div>
+      <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+        <p class="text-xs text-gray-400 font-semibold mb-1">เผยแพร่แล้ว</p>
+        <p id="publishedPosts" class="text-3xl font-bold text-green-500">0</p>
+      </div>
+      <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+        <p class="text-xs text-gray-400 font-semibold mb-1">ฉบับร่าง</p>
+        <p id="draftPosts" class="text-3xl font-bold text-[#F5C841]">0</p>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-[#FAFAF5] border-b border-gray-100">
+            <th class="text-left px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">ชื่อบทความ</th>
+            <th class="text-left px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider hidden md:table-cell">Tags</th>
+            <th class="text-left px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">สถานะ</th>
+            <th class="text-left px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider hidden lg:table-cell">วันที่</th>
+            <th class="px-6 py-4"></th>
+          </tr>
+        </thead>
+        <tbody id="postTable" class="divide-y divide-gray-50">
+          <tr><td colspan="5" class="text-center py-12 text-gray-400">กำลังโหลด...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    const token = localStorage.getItem('blog_token');
+    if (!token) location.href = '/admin/';
+
+    function escHtml(s = '') {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function formatDate(s) {
+      return new Date(s).toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    const tagColors = ['#FFF3C4','#DCFCE7','#DBEAFE','#F3E8FF','#FCE7F3','#FFE4E1'];
+    const tagText   = ['#B45309','#15803D','#1D4ED8','#7E22CE','#BE185D','#BE3A1A'];
+
+    async function loadPosts() {
+      const res = await fetch('/api/posts/admin/all', { headers: { Authorization: `Bearer ${token}` } });
+      if (res.status === 401) { localStorage.removeItem('blog_token'); location.href = '/admin/'; return; }
+      const posts = await res.json();
+
+      const published = posts.filter(p => p.published).length;
+      const drafts = posts.length - published;
+
+      document.getElementById('postCount').textContent = `${posts.length} บทความ`;
+      document.getElementById('totalPosts').textContent = posts.length;
+      document.getElementById('publishedPosts').textContent = published;
+      document.getElementById('draftPosts').textContent = drafts;
+
+      const tbody = document.getElementById('postTable');
+
+      if (posts.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-12">
+          <p class="text-gray-400 mb-3">ยังไม่มีบทความ</p>
+          <a href="/admin/editor.html" class="text-sm bg-[#F5C841] text-[#1C1C2E] font-bold px-4 py-2 rounded-xl">เขียนบทความแรก</a>
+        </td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = posts.map(p => `
+        <tr class="hover:bg-[#FAFAF5] transition-colors">
+          <td class="px-6 py-4 font-semibold max-w-xs">
+            <span class="truncate block">${escHtml(p.title)}</span>
+          </td>
+          <td class="px-6 py-4 hidden md:table-cell">
+            <div class="flex flex-wrap gap-1">
+              ${(p.tags || []).slice(0, 3).map((t, i) =>
+                `<span class="text-xs px-2 py-0.5 rounded-full font-semibold"
+                  style="background:${tagColors[i%6]};color:${tagText[i%6]}">${escHtml(t)}</span>`
+              ).join('')}
+            </div>
+          </td>
+          <td class="px-6 py-4">
+            <span class="text-xs px-3 py-1.5 rounded-full font-bold
+              ${p.published ? 'bg-green-100 text-green-700' : 'bg-[#FFF3C4] text-[#B45309]'}">
+              ${p.published ? '● เผยแพร่' : '○ ร่าง'}
+            </span>
+          </td>
+          <td class="px-6 py-4 text-gray-400 text-xs hidden lg:table-cell">${formatDate(p.created_at)}</td>
+          <td class="px-6 py-4">
+            <div class="flex gap-3 justify-end">
+              <a href="/admin/editor.html?id=${p.id}" class="text-xs font-semibold text-[#1C1C2E] hover:text-[#F5C841] transition">แก้ไข</a>
+              <button onclick="deletePost(${p.id}, this)" class="text-xs font-semibold text-red-400 hover:text-red-600 transition">ลบ</button>
+            </div>
+          </td>
+        </tr>`).join('');
+    }
+
+    async function deletePost(id, btn) {
+      if (!confirm('ยืนยันการลบบทความนี้?')) return;
+      btn.textContent = '...';
+      const res = await fetch(`/api/posts/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) loadPosts();
+      else alert('เกิดข้อผิดพลาด');
+    }
+
+    function logout() { localStorage.removeItem('blog_token'); location.href = '/admin/'; }
+
+    loadPosts();
+  </script>
+</body>
+</html>
