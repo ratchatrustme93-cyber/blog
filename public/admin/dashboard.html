@@ -12,12 +12,25 @@
     .nav-link { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:16px; font-size:0.875rem; font-weight:600; transition:all 0.2s; color:#6B7280; }
     .nav-link:hover, .nav-link.active { background:#F5C841; color:#1C1C2E; }
     .nav-link svg { width:18px; height:18px; }
+    .sortable:hover { color:#1C1C2E; }
+    .sort-arrow { margin-left:4px; }
   </style>
 </head>
-<body class="min-h-screen flex">
+<body class="min-h-screen md:flex">
+
+  <!-- Mobile top bar -->
+  <div class="md:hidden sticky top-0 z-20 bg-white border-b border-gray-100 flex items-center justify-between px-4 py-3">
+    <a href="/" class="font-display text-xl font-bold text-[#1C1C2E]">Blog<span class="text-[#F5C841]">.</span></a>
+    <button id="menuBtn" class="p-2 -mr-2 text-[#1C1C2E]">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+  </div>
+
+  <!-- Backdrop (mobile only) -->
+  <div id="backdrop" class="hidden fixed inset-0 bg-black/40 z-30 md:hidden"></div>
 
   <!-- Sidebar -->
-  <aside class="w-60 bg-white border-r border-gray-100 flex flex-col p-5 gap-1 sticky top-0 h-screen">
+  <aside id="sidebar" class="fixed md:sticky top-0 left-0 h-screen w-60 bg-white border-r border-gray-100 flex flex-col p-5 gap-1 z-40 -translate-x-full md:translate-x-0 transition-transform duration-200">
     <div class="mb-6 px-2">
       <a href="/" class="font-display text-2xl font-bold text-[#1C1C2E]">Blog<span class="text-[#F5C841]">.</span></a>
       <p class="text-xs text-gray-400 mt-0.5">Admin Panel</p>
@@ -45,7 +58,7 @@
   </aside>
 
   <!-- Main -->
-  <main class="flex-1 p-8">
+  <main class="flex-1 p-4 sm:p-6 md:p-8 min-w-0">
     <!-- Header -->
     <div class="flex items-center justify-between mb-8">
       <div>
@@ -75,15 +88,22 @@
       </div>
     </div>
 
+    <!-- Search -->
+    <div class="relative mb-4 max-w-sm">
+      <svg class="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+      <input id="searchInput" type="text" placeholder="ค้นหาบทความ..."
+        class="w-full border border-gray-200 rounded-2xl pl-11 pr-4 py-2.5 text-sm bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-[#F5C841]" />
+    </div>
+
     <!-- Table -->
-    <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden overflow-x-auto">
       <table class="w-full text-sm">
         <thead>
           <tr class="bg-[#FAFAF5] border-b border-gray-100">
-            <th class="text-left px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">ชื่อบทความ</th>
+            <th data-sort="title" class="sortable text-left px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider cursor-pointer select-none whitespace-nowrap">ชื่อบทความ<span class="sort-arrow"></span></th>
             <th class="text-left px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider hidden md:table-cell">Tags</th>
-            <th class="text-left px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider">สถานะ</th>
-            <th class="text-left px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider hidden lg:table-cell">วันที่</th>
+            <th data-sort="published" class="sortable text-left px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider cursor-pointer select-none whitespace-nowrap">สถานะ<span class="sort-arrow"></span></th>
+            <th data-sort="created_at" class="sortable text-left px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-wider hidden lg:table-cell cursor-pointer select-none whitespace-nowrap">วันที่<span class="sort-arrow"></span></th>
             <th class="px-6 py-4"></th>
           </tr>
         </thead>
@@ -98,6 +118,13 @@
     const token = localStorage.getItem('blog_token');
     if (!token) location.href = '/admin/';
 
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('backdrop');
+    function openMenu() { sidebar.classList.remove('-translate-x-full'); backdrop.classList.remove('hidden'); }
+    function closeMenu() { sidebar.classList.add('-translate-x-full'); backdrop.classList.add('hidden'); }
+    document.getElementById('menuBtn').onclick = openMenu;
+    backdrop.onclick = closeMenu;
+
     function escHtml(s = '') {
       return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     }
@@ -109,26 +136,56 @@
     const tagColors = ['#FFF3C4','#DCFCE7','#DBEAFE','#F3E8FF','#FCE7F3','#FFE4E1'];
     const tagText   = ['#B45309','#15803D','#1D4ED8','#7E22CE','#BE185D','#BE3A1A'];
 
+    let allPosts = [];
+    let sortKey = 'created_at';
+    let sortDir = -1; // newest first by default
+
     async function loadPosts() {
       const res = await fetch('/api/posts/admin/all', { headers: { Authorization: `Bearer ${token}` } });
       if (res.status === 401) { localStorage.removeItem('blog_token'); location.href = '/admin/'; return; }
-      const posts = await res.json();
+      allPosts = await res.json();
+      renderPosts();
+    }
 
-      const published = posts.filter(p => p.published).length;
-      const drafts = posts.length - published;
+    function renderPosts() {
+      const search = document.getElementById('searchInput').value.trim().toLowerCase();
+      let posts = search
+        ? allPosts.filter(p => p.title.toLowerCase().includes(search))
+        : allPosts.slice();
 
-      document.getElementById('postCount').textContent = `${posts.length} บทความ`;
-      document.getElementById('totalPosts').textContent = posts.length;
+      posts.sort((a, b) => {
+        let av = a[sortKey], bv = b[sortKey];
+        if (sortKey === 'created_at') { av = new Date(av); bv = new Date(bv); }
+        if (sortKey === 'title') { av = av.toLowerCase(); bv = bv.toLowerCase(); }
+        if (av < bv) return -1 * sortDir;
+        if (av > bv) return 1 * sortDir;
+        return 0;
+      });
+
+      const published = allPosts.filter(p => p.published).length;
+      const drafts = allPosts.length - published;
+
+      document.getElementById('postCount').textContent = `${allPosts.length} บทความ`;
+      document.getElementById('totalPosts').textContent = allPosts.length;
       document.getElementById('publishedPosts').textContent = published;
       document.getElementById('draftPosts').textContent = drafts;
 
+      document.querySelectorAll('.sortable .sort-arrow').forEach(el => el.textContent = '');
+      const activeArrow = document.querySelector(`.sortable[data-sort="${sortKey}"] .sort-arrow`);
+      if (activeArrow) activeArrow.textContent = sortDir === 1 ? '↑' : '↓';
+
       const tbody = document.getElementById('postTable');
 
-      if (posts.length === 0) {
+      if (allPosts.length === 0) {
         tbody.innerHTML = `<tr><td colspan="5" class="text-center py-12">
           <p class="text-gray-400 mb-3">ยังไม่มีบทความ</p>
           <a href="/admin/editor.html" class="text-sm bg-[#F5C841] text-[#1C1C2E] font-bold px-4 py-2 rounded-xl">เขียนบทความแรก</a>
         </td></tr>`;
+        return;
+      }
+
+      if (posts.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-12 text-gray-400">ไม่พบบทความที่ค้นหา</td></tr>`;
         return;
       }
 
@@ -146,12 +203,12 @@
             </div>
           </td>
           <td class="px-6 py-4">
-            <span class="text-xs px-3 py-1.5 rounded-full font-bold
-              ${p.published ? 'bg-green-100 text-green-700' : 'bg-[#FFF3C4] text-[#B45309]'}">
+            <button onclick="togglePublished(${p.id}, this)" title="คลิกเพื่อสลับสถานะ" class="text-xs px-3 py-1.5 rounded-full font-bold transition
+              ${p.published ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-[#FFF3C4] text-[#B45309] hover:bg-[#ffe9a3]'}">
               ${p.published ? '● เผยแพร่' : '○ ร่าง'}
-            </span>
+            </button>
           </td>
-          <td class="px-6 py-4 text-gray-400 text-xs hidden lg:table-cell">${formatDate(p.created_at)}</td>
+          <td class="px-6 py-4 text-gray-400 text-xs hidden lg:table-cell whitespace-nowrap">${formatDate(p.created_at)}</td>
           <td class="px-6 py-4">
             <div class="flex gap-3 justify-end">
               <a href="/admin/editor.html?id=${p.id}" class="text-xs font-semibold text-[#1C1C2E] hover:text-[#F5C841] transition">แก้ไข</a>
@@ -159,6 +216,25 @@
             </div>
           </td>
         </tr>`).join('');
+    }
+
+    async function togglePublished(id, btn) {
+      const post = allPosts.find(p => p.id === id);
+      if (!post) return;
+      const nextPublished = !post.published;
+      btn.disabled = true;
+      const res = await fetch(`/api/posts/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ published: nextPublished }),
+      });
+      if (res.ok) {
+        post.published = nextPublished;
+        renderPosts();
+      } else {
+        alert('เกิดข้อผิดพลาด');
+        btn.disabled = false;
+      }
     }
 
     async function deletePost(id, btn) {
@@ -170,6 +246,16 @@
     }
 
     function logout() { localStorage.removeItem('blog_token'); location.href = '/admin/'; }
+
+    document.getElementById('searchInput').addEventListener('input', renderPosts);
+    document.querySelectorAll('.sortable').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        sortDir = (sortKey === key) ? -sortDir : 1;
+        sortKey = key;
+        renderPosts();
+      });
+    });
 
     loadPosts();
   </script>

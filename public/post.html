@@ -195,32 +195,6 @@
       <!-- Tags bottom -->
       <div id="tagsBottom" class="flex flex-wrap gap-2 mb-12"></div>
     </article>
-
-    <!-- Comments -->
-    <section id="commentsSection" class="hidden">
-      <div class="flex items-center gap-3 mb-6">
-        <h2 class="text-xl font-bold">ความคิดเห็น</h2>
-        <span id="commentCount" class="bg-[#F5C841] text-[#1C1C2E] text-xs font-bold px-3 py-1 rounded-full">0</span>
-      </div>
-
-      <div id="commentList" class="flex flex-col gap-4 mb-8"></div>
-
-      <!-- Comment form -->
-      <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
-        <h3 class="font-bold text-lg mb-4">แสดงความคิดเห็น</h3>
-        <input id="cmtName" type="text" placeholder="ชื่อของคุณ *" maxlength="100"
-          class="w-full border border-gray-200 rounded-2xl px-4 py-3 mb-3 focus:outline-none focus:ring-2 focus:ring-[#F5C841] text-sm bg-[#FAFAF5]" />
-        <textarea id="cmtContent" rows="4" placeholder="เขียนความคิดเห็น..." maxlength="2000"
-          class="w-full border border-gray-200 rounded-2xl px-4 py-3 mb-4 focus:outline-none focus:ring-2 focus:ring-[#F5C841] text-sm bg-[#FAFAF5] resize-none"></textarea>
-        <div class="flex items-center gap-3">
-          <button id="cmtBtn" onclick="submitComment()"
-            class="bg-[#F5C841] text-[#1C1C2E] font-bold px-6 py-3 rounded-2xl hover:bg-[#e6b930] transition-all">
-            ส่งความคิดเห็น
-          </button>
-          <p id="cmtMsg" class="text-sm hidden"></p>
-        </div>
-      </div>
-    </section>
   </main>
 
   <footer class="bg-[#1C1C2E] text-white mt-16">
@@ -232,13 +206,10 @@
 
   <script>
     const slug = new URLSearchParams(location.search).get('slug');
-    let postId = null;
     let postLat = null, postLng = null;
     let postMapInstance = null;
 
     const ICON_WARNING = '<svg class="w-3.5 h-3.5 inline shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>';
-    const ICON_SUCCESS = '<svg class="w-4 h-4 inline shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12.75l2.25 2.25 3.75-3.75M12 21a9 9 0 100-18 9 9 0 000 18z" /></svg>';
-    const ICON_ERROR = '<svg class="w-4 h-4 inline shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>';
 
     function haversine(lat1, lng1, lat2, lng2) {
       const R = 6371;
@@ -336,7 +307,6 @@
       }
 
       const post = await res.json();
-      postId = post.id;
       document.title = post.title + ' | My Blog';
 
       const tagHtml = (post.tags || []).map((t, i) => {
@@ -368,8 +338,6 @@
 
       document.getElementById('loading').classList.add('hidden');
       document.getElementById('article').classList.remove('hidden');
-      // Comments section hidden for now — re-enable by uncommenting this line.
-      // document.getElementById('commentsSection').classList.remove('hidden');
 
       // The map was initialized while its parent <article> was still
       // display:none, so Leaflet computed a 0-size container and the tiles
@@ -377,70 +345,6 @@
       if (postMapInstance) {
         requestAnimationFrame(() => postMapInstance.invalidateSize());
       }
-
-      loadComments();
-    }
-
-    async function loadComments() {
-      const res = await fetch(`/api/comments/${postId}`);
-      const comments = await res.json();
-      document.getElementById('commentCount').textContent = comments.length;
-
-      const colors = ['#F5C841', '#3D9E7F', '#F07444', '#6366F1', '#EC4899'];
-
-      document.getElementById('commentList').innerHTML = comments.length === 0
-        ? '<p class="text-gray-400 text-sm bg-white rounded-2xl p-4 border border-gray-100">ยังไม่มีความคิดเห็น เป็นคนแรกได้เลย! 👋</p>'
-        : comments.map((c, i) => `
-          <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-            <div class="flex items-center gap-3 mb-3">
-              <div class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-white text-sm"
-                style="background:${colors[i % colors.length]}">
-                ${escHtml(c.author_name[0].toUpperCase())}
-              </div>
-              <div>
-                <p class="font-semibold text-sm">${escHtml(c.author_name)}</p>
-                <p class="text-xs text-gray-400">${formatDate(c.created_at)}</p>
-              </div>
-            </div>
-            <p class="text-gray-600 text-sm leading-relaxed whitespace-pre-wrap">${escHtml(c.content)}</p>
-          </div>`).join('');
-    }
-
-    async function submitComment() {
-      const name = document.getElementById('cmtName').value.trim();
-      const content = document.getElementById('cmtContent').value.trim();
-      const msg = document.getElementById('cmtMsg');
-      const btn = document.getElementById('cmtBtn');
-
-      if (!name || !content) {
-        msg.innerHTML = `${ICON_WARNING} กรุณากรอกข้อมูลให้ครบ`;
-        msg.className = 'text-sm text-red-500 flex items-center gap-1';
-        msg.classList.remove('hidden');
-        return;
-      }
-
-      btn.disabled = true; btn.textContent = 'กำลังส่ง...';
-
-      const res = await fetch(`/api/comments/${postId}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ author_name: name, content }),
-      });
-
-      if (res.ok) {
-        document.getElementById('cmtName').value = '';
-        document.getElementById('cmtContent').value = '';
-        msg.innerHTML = `${ICON_SUCCESS} ส่งความคิดเห็นสำเร็จ!`;
-        msg.className = 'text-sm text-green-600 flex items-center gap-1';
-        msg.classList.remove('hidden');
-        loadComments();
-      } else {
-        msg.innerHTML = `${ICON_ERROR} เกิดข้อผิดพลาด กรุณาลองใหม่`;
-        msg.className = 'text-sm text-red-500 flex items-center gap-1';
-        msg.classList.remove('hidden');
-      }
-
-      btn.disabled = false; btn.textContent = 'ส่งความคิดเห็น';
     }
 
     loadPost();
