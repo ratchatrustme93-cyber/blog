@@ -9,6 +9,8 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=Playfair+Display:wght@700&family=IBM+Plex+Mono&display=swap"
     rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     body {
       font-family: 'Sarabun', sans-serif;
@@ -197,9 +199,19 @@
         <div id="checkinInfo" class="hidden flex items-center gap-2 bg-[#FFF9E6] border border-[#F5C841] rounded-2xl px-4 py-2.5 text-sm font-semibold text-[#6B5900]">
           <svg class="w-4 h-4 text-[#F5C841] shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
           <span id="checkinName" class="truncate max-w-xs"></span>
-          <button onclick="clearCheckin()" class="ml-1 text-gray-400 hover:text-red-500 transition">✕</button>
+          <button onclick="clearCheckin()" title="ยกเลิกเช็คอิน" class="ml-1 text-gray-400 hover:text-red-500 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
         </div>
         <span id="checkinStatus" class="text-xs text-gray-400 hidden">กำลังระบุตำแหน่ง...</span>
+      </div>
+
+      <!-- Check-in map -->
+      <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+        <div id="checkinMap" style="height: 260px;"></div>
+        <p class="text-xs text-gray-400 px-4 py-2 border-t border-gray-100 bg-[#FAFAF5]">
+          คลิกบนแผนที่เพื่อปักหมุดเอง หรือกด "เช็คอินสถานที่" ด้านบนเพื่อใช้ตำแหน่งปัจจุบัน
+        </p>
       </div>
 
       <!-- Editor card -->
@@ -216,7 +228,14 @@
           <button onclick="insertMd('\n> ','')" class="toolbar-btn text-sm">"</button>
           <button onclick="insertMd('\n- ','')" class="toolbar-btn text-sm">• List</button>
           <button onclick="insertMd('\n```\n','\n```')" class="toolbar-btn font-mono text-xs" style="background:#1C1C2E;color:#F5C841;">&lt;/&gt;</button>
-          <button onclick="insertMd('[','](url)')" class="toolbar-btn text-xs">🔗</button>
+          <button onclick="insertMd('[','](url)')" title="แทรกลิงก์" class="toolbar-btn text-xs">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" /></svg>
+          </button>
+          <button onclick="document.getElementById('imageInput').click()" id="imageBtn" title="แทรกรูปภาพ" class="toolbar-btn text-xs flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3 17.25V6.75A1.5 1.5 0 014.5 5.25h15a1.5 1.5 0 011.5 1.5v10.5a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 17.25zM10.125 8.25a1.125 1.125 0 11-2.25 0 1.125 1.125 0 012.25 0z" /></svg>
+            รูปภาพ
+          </button>
+          <input type="file" id="imageInput" accept="image/jpeg,image/png,image/gif,image/webp" class="hidden" />
           <div class="ml-auto flex gap-1">
             <button onclick="setTab('write')" id="tabWrite"
               class="text-xs px-3 py-1.5 rounded-xl bg-[#F5C841] text-[#1C1C2E] font-bold">เขียน</button>
@@ -226,7 +245,10 @@
         </div>
 
         <!-- Content area -->
-        <div class="relative min-h-96">
+        <div class="relative min-h-96" id="dropZone">
+          <div id="dropOverlay" class="hidden absolute inset-0 z-10 bg-[#FFF3C4]/90 border-4 border-dashed border-[#F5C841] rounded-2xl items-center justify-center text-[#1C1C2E] font-bold text-lg pointer-events-none">
+            วางรูปภาพตรงนี้
+          </div>
           <textarea id="contentEditor" rows="22"
             placeholder="เขียนบทความด้วย Markdown...&#10;&#10;# หัวเรื่อง&#10;## หัวย่อย&#10;**ตัวหนา** *ตัวเอียง*&#10;- รายการ&#10;> blockquote&#10;&#96;&#96;&#96;&#10;code&#10;&#96;&#96;&#96;"
             class="w-full px-5 py-4 text-sm leading-relaxed resize-y focus:outline-none bg-white border-0"
@@ -250,38 +272,61 @@
 
     let checkinData = { lat: null, lng: null, location_name: null };
 
+    // Bangkok-ish default center so the map is useful even before any pin is set.
+    const checkinMap = L.map('checkinMap').setView([13.7563, 100.5018], 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19,
+    }).addTo(checkinMap);
+    let checkinMarker = null;
+
+    function placeMarker(lat, lng) {
+      if (checkinMarker) checkinMap.removeLayer(checkinMarker);
+      checkinMarker = L.marker([lat, lng]).addTo(checkinMap);
+      checkinMap.setView([lat, lng], 15);
+    }
+
+    async function reverseGeocode(lat, lng) {
+      try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=14`, {
+          headers: { 'Accept-Language': 'th,en' }
+        });
+        const data = await r.json();
+        return data.address?.city || data.address?.town || data.address?.village || data.address?.suburb || data.display_name?.split(',')[0] || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      } catch {
+        return `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      }
+    }
+
+    async function applyCheckin(lat, lng) {
+      const name = await reverseGeocode(lat, lng);
+      checkinData = { lat, lng, location_name: name };
+      document.getElementById('checkinName').textContent = name;
+      document.getElementById('checkinInfo').classList.remove('hidden');
+      placeMarker(lat, lng);
+    }
+
+    checkinMap.on('click', e => applyCheckin(e.latlng.lat, e.latlng.lng));
+
     async function checkin() {
       if (!navigator.geolocation) return alert('browser ไม่รองรับ Geolocation');
       document.getElementById('checkinStatus').classList.remove('hidden');
       document.getElementById('checkinBtn').disabled = true;
       navigator.geolocation.getCurrentPosition(async pos => {
-        const { latitude: lat, longitude: lng } = pos.coords;
-        try {
-          const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=14`, {
-            headers: { 'Accept-Language': 'th,en' }
-          });
-          const data = await r.json();
-          const name = data.address?.city || data.address?.town || data.address?.village || data.address?.suburb || data.display_name?.split(',')[0] || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-          checkinData = { lat, lng, location_name: name };
-          document.getElementById('checkinName').textContent = name;
-          document.getElementById('checkinInfo').classList.remove('hidden');
-        } catch {
-          checkinData = { lat, lng, location_name: `${lat.toFixed(4)}, ${lng.toFixed(4)}` };
-          document.getElementById('checkinName').textContent = checkinData.location_name;
-          document.getElementById('checkinInfo').classList.remove('hidden');
-        }
+        await applyCheckin(pos.coords.latitude, pos.coords.longitude);
         document.getElementById('checkinStatus').classList.add('hidden');
         document.getElementById('checkinBtn').disabled = false;
       }, () => {
         alert('ไม่สามารถระบุตำแหน่งได้ กรุณาอนุญาต Location');
         document.getElementById('checkinStatus').classList.add('hidden');
         document.getElementById('checkinBtn').disabled = false;
-      });
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
     }
 
     function clearCheckin() {
       checkinData = { lat: null, lng: null, location_name: null };
       document.getElementById('checkinInfo').classList.add('hidden');
+      if (checkinMarker) { checkinMap.removeLayer(checkinMarker); checkinMarker = null; }
     }
 
     const postId = new URLSearchParams(location.search).get('id');
@@ -304,6 +349,7 @@
                 checkinData = { lat: full.lat, lng: full.lng, location_name: full.location_name };
                 document.getElementById('checkinName').textContent = full.location_name || `${full.lat.toFixed(4)}, ${full.lng.toFixed(4)}`;
                 document.getElementById('checkinInfo').classList.remove('hidden');
+                placeMarker(full.lat, full.lng);
               }
             });
         });
@@ -321,6 +367,14 @@
         .replace(/\*(.+?)\*/g, '<em>$1</em>')
         .replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
         .replace(/^- (.+)$/gm, '<li>$1</li>')
+        // Image syntax must run before the link rule below — ![alt](url) is
+        // just [alt](url) with a "!" prefix, so the link regex would
+        // otherwise match it first and render an <a> instead of an <img>.
+        .replace(/!\[(.*?)\]\(([^\s)]+)(?:\s+=(\d+)x)?\)/g, (m, alt, url, width) => {
+          const style = width ? ` style="width:${width}px;max-width:100%"` : '';
+          const cls = width ? 'rounded-2xl my-4' : 'rounded-2xl max-w-full my-4';
+          return `<img src="${url}" alt="${alt}" class="${cls}"${style} />`;
+        })
         .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2">$1</a>')
         .replace(/\n\n/g, '</p><p>')
         .replace(/(^|\n)(?!<[hupboli]|$)(.+)/g, '$1<p>$2</p>');
@@ -328,6 +382,80 @@
 
     function syncPreview() {
       document.getElementById('previewPane').innerHTML = renderMarkdown(document.getElementById('contentEditor').value);
+      enhancePreviewImages();
+    }
+
+    const IMG_RE = /!\[(.*?)\]\(([^\s)]+)(?:\s+=(\d+)x)?\)/g;
+
+    // Finds the Nth ![alt](url [=Wx]) in the raw markdown source and sets/replaces its width.
+    function updateImageWidthInSource(index, newWidth) {
+      const ta = document.getElementById('contentEditor');
+      let count = -1;
+      ta.value = ta.value.replace(IMG_RE, (match, alt, url) => {
+        count++;
+        return count === index ? `![${alt}](${url} =${newWidth}x)` : match;
+      });
+    }
+
+    // Removes the Nth image markdown entirely from the source.
+    function deleteImageFromSource(index) {
+      const ta = document.getElementById('contentEditor');
+      let count = -1;
+      ta.value = ta.value
+        .replace(IMG_RE, match => (++count === index ? '' : match))
+        .replace(/\n{3,}/g, '\n\n');
+      syncPreview();
+    }
+
+    // Makes every <img> in the preview pane resizable by dragging its
+    // bottom-right corner (native CSS `resize`), deletable via a hover
+    // button, and writes changes back into the markdown source.
+    function enhancePreviewImages() {
+      const imgs = [...document.getElementById('previewPane').querySelectorAll('img')];
+      imgs.forEach((img, i) => {
+        const wrap = document.createElement('span');
+        wrap.title = 'ลากมุมขวาล่างเพื่อปรับขนาด';
+        wrap.style.cssText = 'position:relative; display:inline-block; overflow:hidden; resize:horizontal; max-width:100%; border:2px dashed transparent; border-radius:1rem; vertical-align:top;';
+        wrap.style.width = img.style.width || (img.naturalWidth ? Math.min(img.naturalWidth, 600) + 'px' : '400px');
+        img.parentNode.insertBefore(wrap, img);
+        wrap.appendChild(img);
+        img.style.width = '100%';
+        img.style.height = 'auto';
+        img.style.display = 'block';
+        // <img> is draggable by default — without this, grabbing near the
+        // resize corner can instead start a native "drag this image" action
+        // (which also fires dropZone's dragenter, popping the "drop image
+        // here" overlay right over the image you're trying to resize).
+        img.draggable = false;
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.title = 'ลบรูปนี้';
+        delBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" /></svg>';
+        delBtn.style.cssText = 'position:absolute; top:6px; right:6px; width:26px; height:26px; border-radius:9999px; background:rgba(0,0,0,.6); color:#fff; align-items:center; justify-content:center; display:none; z-index:5;';
+        delBtn.onclick = () => { if (confirm('ลบรูปนี้ออกจากบทความ?')) deleteImageFromSource(i); };
+        wrap.appendChild(delBtn);
+
+        wrap.addEventListener('mouseenter', () => { wrap.style.borderColor = '#F5C841'; delBtn.style.display = 'flex'; });
+        wrap.addEventListener('mouseleave', () => { wrap.style.borderColor = 'transparent'; delBtn.style.display = 'none'; });
+
+        // Commit the new width only on a real user drag: mousedown on this
+        // wrapper, then mouseup anywhere (releasing the resize handle).
+        // ResizeObserver was tried here first but it also fires from purely
+        // ambient layout shifts (e.g. the image finishing its network load
+        // changes the wrapper's height, which still counts as a "resize"),
+        // and that was silently stripping/overwriting sizes with no drag
+        // ever happening. Tying the commit to actual mouse events sidesteps
+        // that entirely — nothing fires unless the user genuinely dragged.
+        wrap.addEventListener('mousedown', () => {
+          const onMouseUp = () => {
+            document.removeEventListener('mouseup', onMouseUp);
+            const w = Math.round(wrap.getBoundingClientRect().width);
+            updateImageWidthInSource(i, w);
+          };
+          document.addEventListener('mouseup', onMouseUp);
+        });
+      });
     }
 
     function setTab(tab) {
@@ -349,6 +477,94 @@
       ta.focus();
     }
 
+    async function uploadAndInsert(file) {
+      if (!file.type.startsWith('image/')) {
+        alert('รองรับเฉพาะไฟล์รูปภาพ');
+        return;
+      }
+
+      const btn = document.getElementById('imageBtn');
+      const originalHtml = btn.innerHTML;
+      btn.innerHTML = 'กำลังอัปโหลด...';
+      btn.disabled = true;
+
+      const formData = new FormData();
+      formData.append('image', file);
+
+      try {
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'อัปโหลดไม่สำเร็จ');
+
+        const width = prompt('กำหนดความกว้างรูป (px) — เว้นว่างไว้ = เต็มความกว้าง:', '');
+        const sizeSuffix = width && /^\d+$/.test(width.trim()) ? ` =${width.trim()}x` : '';
+        insertMd(`![${file.name}](${data.url}${sizeSuffix})`, '');
+        syncPreview();
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.innerHTML = originalHtml;
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById('imageInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (file) uploadAndInsert(file);
+      e.target.value = '';
+    });
+
+    // Drag & drop straight into the editor.
+    const dropZone = document.getElementById('dropZone');
+    const dropOverlay = document.getElementById('dropOverlay');
+    let dragDepth = 0;
+
+    dropZone.addEventListener('dragenter', e => {
+      e.preventDefault();
+      dragDepth++;
+      dropOverlay.classList.remove('hidden');
+      dropOverlay.classList.add('flex');
+    });
+    dropZone.addEventListener('dragover', e => e.preventDefault());
+    dropZone.addEventListener('dragleave', e => {
+      e.preventDefault();
+      dragDepth--;
+      if (dragDepth <= 0) {
+        dragDepth = 0;
+        dropOverlay.classList.add('hidden');
+        dropOverlay.classList.remove('flex');
+      }
+    });
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dragDepth = 0;
+      dropOverlay.classList.add('hidden');
+      dropOverlay.classList.remove('flex');
+      const files = [...e.dataTransfer.files].filter(f => f.type.startsWith('image/'));
+      files.forEach(uploadAndInsert);
+    });
+
+    const ICONS = {
+      success: '<svg class="w-4 h-4 inline shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12.75l2.25 2.25 3.75-3.75M12 21a9 9 0 100-18 9 9 0 000 18z" /></svg>',
+      error: '<svg class="w-4 h-4 inline shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>',
+      warning: '<svg class="w-4 h-4 inline shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>',
+    };
+
+    function setMsg(el, type, text) {
+      const styles = {
+        success: 'bg-green-50 text-green-700',
+        error: 'bg-red-50 text-red-600',
+        warning: 'bg-red-50 text-red-600',
+      };
+      el.innerHTML = `${ICONS[type]} <span class="align-middle ml-1">${text}</span>`;
+      el.className = `text-sm mb-4 rounded-2xl px-4 py-2.5 font-semibold flex items-center ${styles[type]}`;
+      el.classList.remove('hidden');
+    }
+
     async function save(publish) {
       const title = document.getElementById('titleInput').value.trim();
       const content = document.getElementById('contentEditor').value.trim();
@@ -356,9 +572,7 @@
       const msg = document.getElementById('saveMsg');
 
       if (!title || !content) {
-        msg.textContent = '⚠️ กรุณากรอกชื่อบทความและเนื้อหา';
-        msg.className = 'text-sm mb-4 bg-red-50 text-red-600 rounded-2xl px-4 py-2.5 font-semibold';
-        msg.classList.remove('hidden');
+        setMsg(msg, 'warning', 'กรุณากรอกชื่อบทความและเนื้อหา');
         return;
       }
 
@@ -370,15 +584,11 @@
 
       if (res.ok) {
         const data = await res.json();
-        msg.textContent = publish ? '✓ เผยแพร่บทความสำเร็จ!' : '✓ บันทึกฉบับร่างสำเร็จ';
-        msg.className = 'text-sm mb-4 bg-green-50 text-green-700 rounded-2xl px-4 py-2.5 font-semibold';
-        msg.classList.remove('hidden');
+        setMsg(msg, 'success', publish ? 'เผยแพร่บทความสำเร็จ!' : 'บันทึกฉบับร่างสำเร็จ');
         if (!postId) setTimeout(() => location.href = `/admin/editor.html?id=${data.id}`, 1000);
       } else {
         const err = await res.json();
-        msg.textContent = '✗ เกิดข้อผิดพลาด: ' + (err.error || 'unknown');
-        msg.className = 'text-sm mb-4 bg-red-50 text-red-600 rounded-2xl px-4 py-2.5 font-semibold';
-        msg.classList.remove('hidden');
+        setMsg(msg, 'error', 'เกิดข้อผิดพลาด: ' + (err.error || 'unknown'));
       }
     }
 

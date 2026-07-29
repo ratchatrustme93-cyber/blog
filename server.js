@@ -12,6 +12,7 @@ app.use(express.static(path.join(__dirname, "public")));
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/posts", require("./routes/posts"));
 app.use("/api/comments", require("./routes/comments"));
+app.use("/api/upload", require("./routes/upload"));
 
 // SPA fallback for admin routes
 app.get("/admin/*", (req, res) => {
